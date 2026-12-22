@@ -41,7 +41,7 @@ class TaniTechApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
         useMaterial3: true,
       ),
-      home: const PilihRoleScreen(),
+      home: const LoginScreen(),
     );
   }
 }
@@ -50,8 +50,8 @@ Future<void> konfirmasiKeluar(BuildContext context) async {
   final ya = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Ganti Peran'),
-      content: const Text('Kembali ke halaman pemilihan peran?'),
+      title: const Text('Keluar'),
+      content: const Text('Yakin ingin keluar dari akun ini?'),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
@@ -68,90 +68,329 @@ Future<void> konfirmasiKeluar(BuildContext context) async {
   if (ya == true && context.mounted) {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const PilihRoleScreen()),
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
     );
   }
 }
 
 // =======================================================
-// 1. HALAMAN PILIH PERAN (ADMIN / KONSUMEN)
+// 1. DATA AKUN SEDERHANA (1 ADMIN, USER BISA DAFTAR)
 // =======================================================
 
-class PilihRoleScreen extends StatelessWidget {
-  const PilihRoleScreen({super.key});
+class AuthService {
+  // 1 akun Admin tetap
+  static const String adminUser = 'admin';
+  static const String adminPass = 'admin123';
+
+  // Daftar akun Konsumen/User (awal ada 1 akun demo)
+  static final Map<String, String> _users = {
+    'user': 'user123',
+  };
+
+  /// Return: 'admin', 'user', atau null jika gagal
+  static String? login(String username, String password) {
+    final u = username.trim().toLowerCase();
+    if (u == adminUser && password == adminPass) return 'admin';
+    if (_users.containsKey(u) && _users[u] == password) return 'user';
+    return null;
+  }
+
+  /// Return pesan error, atau null jika berhasil daftar
+  static String? register(String username, String password) {
+    final u = username.trim().toLowerCase();
+    if (u == adminUser) return 'Username "admin" tidak dapat digunakan.';
+    if (_users.containsKey(u)) return 'Username sudah terdaftar.';
+    _users[u] = password;
+    return null;
+  }
+}
+
+// =======================================================
+// 1A. HALAMAN LOGIN
+// =======================================================
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _userCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _userCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
+
+  void _prosesLogin() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final role = AuthService.login(_userCtrl.text, _passCtrl.text);
+    if (role == 'admin') {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MainPage()),
+      );
+    } else if (role == 'user') {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const KonsumenScreen()),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username atau password salah!'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.eco, size: 72, color: Colors.green),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'TaniTech',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Masuk ke akun Anda untuk melanjutkan',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                  const SizedBox(height: 32),
+                  TextFormField(
+                    controller: _userCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Username',
+                      prefixIcon: Icon(Icons.person_outline),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Username wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _passCtrl,
+                    obscureText: _obscure,
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscure ? Icons.visibility_off : Icons.visibility,
+                        ),
+                        onPressed: () => setState(() => _obscure = !_obscure),
+                      ),
+                    ),
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Password wajib diisi' : null,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: _prosesLogin,
+                    child: const Text(
+                      'Masuk',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Belum punya akun? '),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const RegisterScreen(),
+                            ),
+                          );
+                        },
+                        child: const Text(
+                          'Daftar Sekarang',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// =======================================================
+// 1B. HALAMAN DAFTAR AKUN (KHUSUS KONSUMEN / USER)
+// =======================================================
+
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _userCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  final _konfirmCtrl = TextEditingController();
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _userCtrl.dispose();
+    _passCtrl.dispose();
+    _konfirmCtrl.dispose();
+    super.dispose();
+  }
+
+  void _prosesDaftar() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final error = AuthService.register(_userCtrl.text, _passCtrl.text);
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: Colors.red),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Pendaftaran berhasil! Silakan masuk.'),
+        backgroundColor: Colors.green,
+      ),
+    );
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Daftar Akun Baru'),
+        backgroundColor: Colors.green,
+        foregroundColor: Colors.white,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Icon(Icons.eco, size: 72, color: Colors.green),
-              const SizedBox(height: 12),
-              const Text(
-                'TaniTech',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Pilih peran untuk masuk ke aplikasi',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black54),
-              ),
-              const SizedBox(height: 36),
-              Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: const CircleAvatar(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Buat Akun Konsumen',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Daftar untuk melihat katalog panen dan berbelanja di TaniTech.',
+                  style: TextStyle(color: Colors.black54),
+                ),
+                const SizedBox(height: 24),
+                TextFormField(
+                  controller: _userCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Username',
+                    prefixIcon: Icon(Icons.person_outline),
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Username wajib diisi';
+                    }
+                    if (v.trim().length < 4) {
+                      return 'Minimal 4 karakter';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _passCtrl,
+                  obscureText: _obscure,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscure ? Icons.visibility_off : Icons.visibility,
+                      ),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.isEmpty) return 'Password wajib diisi';
+                    if (v.length < 6) return 'Minimal 6 karakter';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _konfirmCtrl,
+                  obscureText: _obscure,
+                  decoration: const InputDecoration(
+                    labelText: 'Konfirmasi Password',
+                    prefixIcon: Icon(Icons.lock_reset),
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) {
+                    if (v != _passCtrl.text) return 'Password tidak cocok';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  style: FilledButton.styleFrom(
                     backgroundColor: Colors.green,
-                    child: Icon(Icons.admin_panel_settings, color: Colors.white),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  title: const Text(
-                    'Masuk sebagai Admin',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  onPressed: _prosesDaftar,
+                  child: const Text(
+                    'Daftar',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
-                  subtitle: const Text(
-                    'Kelola data panen, pengeluaran, analisis, dan info tani.',
-                  ),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MainPage()),
-                    );
-                  },
                 ),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: const CircleAvatar(
-                    backgroundColor: Colors.orange,
-                    child: Icon(Icons.shopping_cart, color: Colors.white),
-                  ),
-                  title: const Text(
-                    'Masuk sebagai Konsumen',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: const Text(
-                    'Lihat katalog panen tersedia dan lakukan pembelian.',
-                  ),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => const KonsumenScreen()),
-                    );
-                  },
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -185,7 +424,7 @@ class _MainPageState extends State<MainPage> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
-            tooltip: 'Ganti Peran / Keluar',
+            tooltip: 'Keluar',
             icon: const Icon(Icons.logout),
             onPressed: () => konfirmasiKeluar(context),
           ),
@@ -1107,7 +1346,7 @@ class _KonsumenScreenState extends State<KonsumenScreen> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
-            tooltip: 'Ganti Akun / Keluar',
+            tooltip: 'Keluar',
             icon: const Icon(Icons.logout),
             onPressed: () => konfirmasiKeluar(context),
           ),
