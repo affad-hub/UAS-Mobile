@@ -223,7 +223,7 @@ class _MainPageState extends State<MainPage> {
     );
   }
 
-  // ----------------- BERANDA (GRID 2 KOLOM) -----------------
+  // ----------------- BERANDA (TAMPILAN AWAL) -----------------
 
   Widget halamanBeranda() {
     return Consumer2<PanenProvider, PengeluaranProvider>(
@@ -243,66 +243,48 @@ class _MainPageState extends State<MainPage> {
           children: [
             const Text(
               'Selamat Datang di TaniTech!',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Ringkasan kebun dan keuangan Anda hari ini.',
-              style: TextStyle(color: Colors.black54),
-            ),
-            const SizedBox(height: 16),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.4,
-              children: [
-                _kartuGrid(
-                  'Stok Tersedia',
-                  '${panenProv.stokKg} Kg',
-                  Icons.agriculture,
-                  Colors.green,
-                ),
-                _kartuGrid(
-                  'Pendapatan',
-                  rp(panenProv.pendapatan),
-                  Icons.account_balance_wallet,
-                  Colors.orange,
-                ),
-                _kartuGrid(
-                  'Pengeluaran',
-                  rp(keluarProv.totalPengeluaran),
-                  Icons.money_off,
-                  Colors.red,
-                ),
-                _kartuGrid(
-                  'Laba Bersih',
-                  rp(labaBersih),
-                  Icons.trending_up,
-                  Colors.teal,
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
+            const Text('Teknologi untuk Pertanian yang Lebih Baik.'),
+            const SizedBox(height: 20),
             kartu(
-              'Jumlah Transaksi Terjual',
+              'Stok Panen Tersedia',
+              '${panenProv.stokKg} Kg',
+              Icons.agriculture,
+              Colors.green,
+            ),
+            kartu(
+              'Total Pendapatan',
+              rp(panenProv.pendapatan),
+              Icons.account_balance_wallet,
+              Colors.orange,
+            ),
+            kartu(
+              'Total Pengeluaran',
+              rp(keluarProv.totalPengeluaran),
+              Icons.money_off,
+              Colors.red,
+            ),
+            kartu(
+              'Laba Bersih',
+              rp(labaBersih),
+              Icons.trending_up,
+              Colors.teal,
+            ),
+            kartu(
+              'Jumlah Panen Terjual',
               '${panenProv.jumlahTerjual} Data',
               Icons.shopping_cart,
               Colors.blue,
             ),
             const SizedBox(height: 20),
             const Text(
-              'Aksi Cepat',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              'Menu Utama',
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.green,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
+            ElevatedButton.icon(
               onPressed: () {
                 setState(() => halamanAktif = 1);
                 formPanen();
@@ -312,9 +294,6 @@ class _MainPageState extends State<MainPage> {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
               onPressed: () {
                 Navigator.push(
                   context,
@@ -329,45 +308,6 @@ class _MainPageState extends State<MainPage> {
           ],
         );
       },
-    );
-  }
-
-  Widget _kartuGrid(String judul, String nilai, IconData icon, Color warna) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: warna.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: warna.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Icon(icon, color: warna, size: 28),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                judul,
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  nilai,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey[900],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
