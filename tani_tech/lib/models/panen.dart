@@ -1,48 +1,49 @@
+
 class Panen {
   final int? id;
   final String komoditas;
   final double jumlahKg;
   final double hargaPerKg;
-  final String tanggal; // format yyyy-MM-dd
-  final String status; // Tersedia atau Terjual
+  final String tanggal;
+  final String status;
   final String catatan;
 
-  const Panen({
+  Panen({
     this.id,
     required this.komoditas,
     required this.jumlahKg,
     required this.hargaPerKg,
     required this.tanggal,
-    this.status = 'Tersedia',
-    this.catatan = '',
+    required this.status,
+    required this.catatan,
   });
 
-  // Nilai total dihitung otomatis
+  // Menghitung total harga panen
   double get total => jumlahKg * hargaPerKg;
 
-  // Objek -> Map (untuk disimpan ke SQLite)
-  Map<String, dynamic> toMap() => {
-        'id': id,
-        'komoditas': komoditas,
-        'jumlah_kg': jumlahKg,
-        'harga_per_kg': hargaPerKg,
-        'tanggal': tanggal,
-        'status': status,
-        'catatan': catatan,
-      };
+  // Mengubah data menjadi Map untuk SQLite
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'komoditas': komoditas,
+      'jumlah_kg': jumlahKg,
+      'harga_per_kg': hargaPerKg,
+      'tanggal': tanggal,
+      'status': status,
+      'catatan': catatan,
+    };
+  }
 
-  // Map -> Objek (untuk dibaca dari SQLite)
-  factory Panen.fromMap(Map<String, dynamic> m) => Panen(
-        id: m['id'] as int?,
-        komoditas: m['komoditas'] as String,
-        jumlahKg: (m['jumlah_kg'] as num).toDouble(),
-        hargaPerKg: (m['harga_per_kg'] as num).toDouble(),
-        tanggal: m['tanggal'] as String,
-        status: m['status'] as String,
-        catatan: (m['catatan'] ?? '') as String,
-      );
-
-  // Alias supaya sesuai ketentuan UAS (fromJson/toJson)
-  Map<String, dynamic> toJson() => toMap();
-  factory Panen.fromJson(Map<String, dynamic> j) => Panen.fromMap(j);
+  // Mengambil data dari SQLite
+  factory Panen.fromMap(Map<String, dynamic> map) {
+    return Panen(
+      id: map['id'] as int?,
+      komoditas: map['komoditas'] as String,
+      jumlahKg: (map['jumlah_kg'] as num).toDouble(),
+      hargaPerKg: (map['harga_per_kg'] as num).toDouble(),
+      tanggal: map['tanggal'] as String,
+      status: map['status'] as String,
+      catatan: map['catatan'] as String? ?? '',
+    );
+  }
 }

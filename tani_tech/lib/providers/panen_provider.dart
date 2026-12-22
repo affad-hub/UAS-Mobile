@@ -14,12 +14,50 @@ class PanenProvider extends ChangeNotifier {
   List<Panen> get items => _items;
 
   // Data setelah dicari dan difilter
-  List<Panen> get filtered => _items
-      .where((p) =>
-          (filterStatus == 'Semua' || p.status == filterStatus) &&
-          p.komoditas.toLowerCase().contains(query.toLowerCase()))
-      .toList();
+  String sortBy = 'Terbaru';
 
+List<Panen> get filtered {
+  final data = _items.where((p) {
+    final cocokStatus =
+        filterStatus == 'Semua' || p.status == filterStatus;
+
+    final cocokNama =
+        p.komoditas.toLowerCase().contains(query.toLowerCase());
+
+    return cocokStatus && cocokNama;
+  }).toList();
+
+  switch (sortBy) {
+    case 'Terlama':
+      data.sort((a, b) => a.tanggal.compareTo(b.tanggal));
+      break;
+
+    case 'Nama A-Z':
+      data.sort((a, b) =>
+          a.komoditas.compareTo(b.komoditas));
+      break;
+
+    case 'Harga Tertinggi':
+      data.sort((a, b) =>
+          b.hargaPerKg.compareTo(a.hargaPerKg));
+      break;
+
+    case 'Harga Terendah':
+      data.sort((a, b) =>
+          a.hargaPerKg.compareTo(b.hargaPerKg));
+      break;
+
+    default:
+      data.sort((a, b) => b.tanggal.compareTo(a.tanggal));
+  }
+
+  return data;
+}
+
+void setSort(String value) {
+  sortBy = value;
+  notifyListeners();
+}
   // ---------- Ringkasan untuk Beranda ----------
   double get stokKg => _items
       .where((p) => p.status == 'Tersedia')
