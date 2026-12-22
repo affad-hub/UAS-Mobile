@@ -78,16 +78,13 @@ Future<void> konfirmasiKeluar(BuildContext context) async {
 // =======================================================
 
 class AuthService {
-  // 1 akun Admin tetap
   static const String adminUser = 'admin';
   static const String adminPass = 'admin123';
 
-  // Daftar akun Konsumen/User (awal ada 1 akun demo)
   static final Map<String, String> _users = {
     'user': 'user123',
   };
 
-  /// Return: 'admin', 'user', atau null jika gagal
   static String? login(String username, String password) {
     final u = username.trim().toLowerCase();
     if (u == adminUser && password == adminPass) return 'admin';
@@ -95,7 +92,6 @@ class AuthService {
     return null;
   }
 
-  /// Return pesan error, atau null jika berhasil daftar
   static String? register(String username, String password) {
     final u = username.trim().toLowerCase();
     if (u == adminUser) return 'Username "admin" tidak dapat digunakan.';
@@ -218,8 +214,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: _prosesLogin,
                     child: const Text(
                       'Masuk',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -386,7 +384,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onPressed: _prosesDaftar,
                   child: const Text(
                     'Daftar',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -720,7 +721,7 @@ class _MainPageState extends State<MainPage> {
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (sbContext, setDialogState) {
             return AlertDialog(
               title:
                   Text(item == null ? 'Tambah Data Panen' : 'Edit Data Panen'),
@@ -794,7 +795,7 @@ class _MainPageState extends State<MainPage> {
                       OutlinedButton.icon(
                         onPressed: () async {
                           final pilih = await showDatePicker(
-                            context: context,
+                            context: sbContext,
                             initialDate: tanggal,
                             firstDate: DateTime(2020),
                             lastDate: DateTime(2100),
@@ -855,10 +856,12 @@ class _MainPageState extends State<MainPage> {
       }
     }
 
-    nama.dispose();
-    jumlah.dispose();
-    harga.dispose();
-    catatan.dispose();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      nama.dispose();
+      jumlah.dispose();
+      harga.dispose();
+      catatan.dispose();
+    });
   }
 
   // ----------------- HAPUS PANEN -----------------
@@ -1202,17 +1205,17 @@ class _KonsumenScreenState extends State<KonsumenScreen> {
   String _cari = '';
   int _tab = 0;
 
-  Future<void> _beliPanen(BuildContext context, Panen item) async {
+  Future<void> _beliPanen(BuildContext parentContext, Panen item) async {
     final formKey = GlobalKey<FormState>();
     final qtyCtrl = TextEditingController(
       text: item.jumlahKg.toStringAsFixed(0),
     );
 
     final beliKg = await showDialog<double>(
-      context: context,
+      context: parentContext,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (sbContext, setDialogState) {
             final angka = double.tryParse(qtyCtrl.text) ?? 0;
             final estimasi = angka * item.hargaPerKg;
 
@@ -1266,7 +1269,8 @@ class _KonsumenScreenState extends State<KonsumenScreen> {
                 FilledButton(
                   onPressed: () {
                     if (formKey.currentState!.validate()) {
-                      Navigator.pop(dialogContext, double.parse(qtyCtrl.text));
+                      final jumlah = double.parse(qtyCtrl.text);
+                      Navigator.pop(dialogContext, jumlah);
                     }
                   },
                   child: const Text('Beli Sekarang'),
@@ -1278,9 +1282,11 @@ class _KonsumenScreenState extends State<KonsumenScreen> {
       },
     );
 
-    qtyCtrl.dispose();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      qtyCtrl.dispose();
+    });
 
-    if (beliKg == null || !context.mounted) return;
+    if (beliKg == null || !mounted) return;
 
     final provider = context.read<PanenProvider>();
     bool sukses = false;
@@ -1324,17 +1330,16 @@ class _KonsumenScreenState extends State<KonsumenScreen> {
       }
     }
 
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            sukses
-                ? 'Berhasil membeli $beliKg Kg ${item.komoditas}!'
-                : 'Gagal memproses pembelian.',
-          ),
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          sukses
+              ? 'Berhasil membeli $beliKg Kg ${item.komoditas}!'
+              : 'Gagal memproses pembelian.',
         ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -1632,7 +1637,7 @@ class PengeluaranScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (sbContext, setDialogState) {
             return AlertDialog(
               title: Text(
                 item == null ? 'Tambah Pengeluaran' : 'Edit Pengeluaran',
@@ -1691,7 +1696,7 @@ class PengeluaranScreen extends StatelessWidget {
                       OutlinedButton.icon(
                         onPressed: () async {
                           final pilih = await showDatePicker(
-                            context: context,
+                            context: sbContext,
                             initialDate: tanggal,
                             firstDate: DateTime(2020),
                             lastDate: DateTime(2100),
@@ -1753,8 +1758,10 @@ class PengeluaranScreen extends StatelessWidget {
       }
     }
 
-    jumlahCtrl.dispose();
-    catatanCtrl.dispose();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      jumlahCtrl.dispose();
+      catatanCtrl.dispose();
+    });
   }
 
   Future<void> _hapusPengeluaran(BuildContext context, Pengeluaran item) async {
