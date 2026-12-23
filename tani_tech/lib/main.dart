@@ -657,8 +657,10 @@ class _MainPageState extends State<MainPage> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) =>
-                                        DetailPanenScreen(panen: item),
+                                    builder: (_) => DetailPanenScreen(
+                                      panen: item,
+                                      isAdmin: true,
+                                    ),
                                   ),
                                 );
                               },
@@ -1483,7 +1485,13 @@ class _KonsumenScreenState extends State<KonsumenScreen> {
 
 class DetailPanenScreen extends StatelessWidget {
   final Panen panen;
-  const DetailPanenScreen({super.key, required this.panen});
+  final bool isAdmin;
+
+  const DetailPanenScreen({
+    super.key,
+    required this.panen,
+    this.isAdmin = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1551,42 +1559,44 @@ class DetailPanenScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: isTerjual ? Colors.orange : Colors.green,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-            onPressed: () async {
-              final statusBaru = isTerjual ? 'Tersedia' : 'Terjual';
-              final dataBaru = Panen(
-                id: panen.id,
-                komoditas: panen.komoditas,
-                jumlahKg: panen.jumlahKg,
-                hargaPerKg: panen.hargaPerKg,
-                tanggal: panen.tanggal,
-                status: statusBaru,
-                catatan: panen.catatan,
-              );
-
-              final sukses = await context.read<PanenProvider>().ubah(dataBaru);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      sukses
-                          ? 'Status diubah menjadi $statusBaru'
-                          : 'Gagal mengubah status',
-                    ),
-                  ),
+          if (isAdmin)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: isTerjual ? Colors.orange : Colors.green,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              onPressed: () async {
+                final statusBaru = isTerjual ? 'Tersedia' : 'Terjual';
+                final dataBaru = Panen(
+                  id: panen.id,
+                  komoditas: panen.komoditas,
+                  jumlahKg: panen.jumlahKg,
+                  hargaPerKg: panen.hargaPerKg,
+                  tanggal: panen.tanggal,
+                  status: statusBaru,
+                  catatan: panen.catatan,
                 );
-                if (sukses) Navigator.pop(context);
-              }
-            },
-            icon: Icon(isTerjual ? Icons.undo : Icons.check_circle_outline),
-            label: Text(
-              isTerjual ? 'Kembalikan ke Tersedia' : 'Tandai Sudah Terjual',
+
+                final sukses =
+                    await context.read<PanenProvider>().ubah(dataBaru);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        sukses
+                            ? 'Status diubah menjadi $statusBaru'
+                            : 'Gagal mengubah status',
+                      ),
+                    ),
+                  );
+                  if (sukses) Navigator.pop(context);
+                }
+              },
+              icon: Icon(isTerjual ? Icons.undo : Icons.check_circle_outline),
+              label: Text(
+                isTerjual ? 'Kembalikan ke Tersedia' : 'Tandai Sudah Terjual',
+              ),
             ),
-          ),
         ],
       ),
     );
