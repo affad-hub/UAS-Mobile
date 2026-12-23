@@ -8,6 +8,7 @@ import 'models/panen.dart';
 import 'models/pengeluaran.dart';
 import 'providers/panen_provider.dart';
 import 'providers/pengeluaran_provider.dart';
+import 'services/auth_db.dart';
 import 'widgets/helpers.dart';
 import 'widgets/state_view.dart';
 
@@ -74,30 +75,16 @@ Future<void> konfirmasiKeluar(BuildContext context) async {
 }
 
 // =======================================================
-// 1. DATA AKUN SEDERHANA (1 ADMIN, USER BISA DAFTAR)
+// 1. DATA AKUN (SQLITE VIA AuthDb)
 // =======================================================
 
 class AuthService {
-  static const String adminUser = 'admin';
-  static const String adminPass = 'admin123';
-
-  static final Map<String, String> _users = {
-    'user': 'user123',
-  };
-
-  static String? login(String username, String password) {
-    final u = username.trim().toLowerCase();
-    if (u == adminUser && password == adminPass) return 'admin';
-    if (_users.containsKey(u) && _users[u] == password) return 'user';
-    return null;
+  static Future<String?> login(String username, String password) {
+    return AuthDb.login(username, password);
   }
 
-  static String? register(String username, String password) {
-    final u = username.trim().toLowerCase();
-    if (u == adminUser) return 'Username "admin" tidak dapat digunakan.';
-    if (_users.containsKey(u)) return 'Username sudah terdaftar.';
-    _users[u] = password;
-    return null;
+  static Future<String?> register(String username, String password) {
+    return AuthDb.register(username, password);
   }
 }
 
@@ -117,6 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _userCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscure = true;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -125,10 +113,14 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _prosesLogin() {
+  Future<void> _prosesLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final role = AuthService.login(_userCtrl.text, _passCtrl.text);
+    setState(() => _loading = true);
+    final role = await AuthService.login(_userCtrl.text, _passCtrl.text);
+    if (!mounted) return;
+    setState(() => _loading = false);
+
     if (role == 'admin') {
       Navigator.pushReplacement(
         context,
@@ -211,14 +203,23 @@ class _LoginScreenState extends State<LoginScreen> {
                       backgroundColor: Colors.green,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    onPressed: _prosesLogin,
-                    child: const Text(
-                      'Masuk',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    onPressed: _loading ? null : _prosesLogin,
+                    child: _loading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Masuk',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -268,6 +269,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passCtrl = TextEditingController();
   final _konfirmCtrl = TextEditingController();
   bool _obscure = true;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -277,10 +279,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _prosesDaftar() {
+  Future<void> _prosesDaftar() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final error = AuthService.register(_userCtrl.text, _passCtrl.text);
+    setState(() => _loading = true);
+    final error = await AuthService.register(_userCtrl.text, _passCtrl.text);
+    if (!mounted) return;
+    setState(() => _loading = false);
+
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error), backgroundColor: Colors.red),
@@ -381,14 +387,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     backgroundColor: Colors.green,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  onPressed: _prosesDaftar,
-                  child: const Text(
-                    'Daftar',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  onPressed: _loading ? null : _prosesDaftar,
+                  child: _loading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Daftar',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ],
             ),
